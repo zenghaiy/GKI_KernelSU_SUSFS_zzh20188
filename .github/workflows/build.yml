@@ -582,6 +582,13 @@ jobs:
           echo "BRANCH=$BRANCH" >> $GITHUB_ENV
           echo "KSU 分支: $BRANCH"
 
+      - name: Git 网络加固（镜像 + HTTP/1.1）
+        run: |
+          git config --global http.version HTTP/1.1
+          git config --global http.postBuffer 524288000
+          git config --global http.lowSpeedLimit 1000
+          git config --global http.lowSpeedTime 300
+
       - name: 添加 KernelSU
         if: inputs.ksu_mode != '禁用KSU'
         working-directory: ${{ env.KERNEL_ROOT }}
@@ -607,7 +614,9 @@ jobs:
               ;;
             "SukiSU")
               echo "添加 ${{ inputs.ksu_variant }}..."
-              curl -LSs "https://raw.githubusercontent.com/SukiSU-Nova/SukiSU-Nova/main/kernel/setup.sh" | bash $BRANCH
+              curl -LSs "https://ghfast.top/https://raw.githubusercontent.com/SukiSU-Nova/SukiSU-Nova/main/kernel/setup.sh" -o /tmp/ksu-setup.sh
+              sed -i 's#https://github.com/#https://ghfast.top/https://github.com/#g' /tmp/ksu-setup.sh
+              bash /tmp/ksu-setup.sh $BRANCH
               ;;
             "BakaSU")
               echo "添加 BakaSU..."
@@ -619,7 +628,9 @@ jobs:
                 exit 1
               fi
               echo "添加 ${{ inputs.ksu_variant }}..."
-              curl -LSs "https://raw.githubusercontent.com/SukiSU-Nova/SukiSU-Nova/main/kernel/setup.sh" | bash $BRANCH
+              curl -LSs "https://ghfast.top/https://raw.githubusercontent.com/SukiSU-Nova/SukiSU-Nova/main/kernel/setup.sh" -o /tmp/ksu-setup.sh
+              sed -i 's#https://github.com/#https://ghfast.top/https://github.com/#g' /tmp/ksu-setup.sh
+              bash /tmp/ksu-setup.sh $BRANCH
               ;;
           esac
 
