@@ -1678,6 +1678,17 @@ jobs:
             fi
           fi
 
+      - name: 放行外部签名 / 版本不匹配的内核模块
+        working-directory: ${{ env.KERNEL_ROOT }}
+        run: |
+          CFG=common/arch/arm64/configs/gki_defconfig
+          sed -i "/^CONFIG_MODULE_SIG/d;/^CONFIG_MODULE_SIG_PROTECT/d" "$CFG"
+          printf 'CONFIG_MODULE_SIG=n\n# CONFIG_MODULE_SIG_PROTECT is not set\n' >> "$CFG"
+          F=common/kernel/module/version.c; [ -f "$F" ] || F=common/kernel/module.c
+          sed -i '/bad_version:/{:a;n;/return 0;/{s/return 0;/return 1;/;b};ba}' "$F"
+          echo "== real config (sig) =="; grep -nE "MODULE_SIG|MODVERSIONS|LOCALVERSION" "$CFG" | tail -20
+          echo "== bad_version patch =="; grep -A 6 "bad_version:" "$F" | head -12
+
       - name: 编译内核
         id: compile_kernel
         uses: nick-fields/retry@v4
