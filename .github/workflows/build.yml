@@ -1681,13 +1681,13 @@ jobs:
       - name: 放行外部签名 / 版本不匹配的内核模块
         working-directory: ${{ env.KERNEL_ROOT }}
         run: |
-          CFG=common/arch/arm64/configs/gki_defconfig
-          sed -i "/^CONFIG_MODULE_SIG/d;/^CONFIG_MODULE_SIG_PROTECT/d" "$CFG"
-          printf 'CONFIG_MODULE_SIG=n\n# CONFIG_MODULE_SIG_PROTECT is not set\n' >> "$CFG"
+          set -e
+          S=common/kernel/module/signing.c; [ -f "$S" ] || S=common/kernel/module.c
+          sed -i '/^int module_sig_check(/{:a;n;/^{/!ba;s/^{/{\n\treturn 0; \/* patched *\//}' "$S"
+          echo "== module_sig_check =="; grep -A 3 "^int module_sig_check" "$S" | head -8
           F=common/kernel/module/version.c; [ -f "$F" ] || F=common/kernel/module.c
           sed -i '/bad_version:/{:a;n;/return 0;/{s/return 0;/return 1;/;b};ba}' "$F"
-          echo "== real config (sig) =="; grep -nE "MODULE_SIG|MODVERSIONS|LOCALVERSION" "$CFG" | tail -20
-          echo "== bad_version patch =="; grep -A 6 "bad_version:" "$F" | head -12
+          echo "== bad_version =="; grep -A 6 "bad_version:" "$F" | head -12
 
       - name: 编译内核
         id: compile_kernel
