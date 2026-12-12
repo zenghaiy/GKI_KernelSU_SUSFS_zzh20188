@@ -1769,7 +1769,10 @@ jobs:
                 if [ "${{ inputs.kernel_version }}" = "6.12" ]; then
                   LTO_FLAG="--lto=none"
                 fi
-                tools/bazel build --disk_cache=/tmp/bazel-cache-fresh --config=fast $LTO_FLAG $FRAG_FLAG //common:kernel_aarch64_dist || exit 1
+                tools/bazel build --disk_cache=/tmp/bazel-cache-fresh --config=fast $LTO_FLAG $FRAG_FLAG //common:kernel_aarch64 || exit 1
+                mkdir -p "out/${{ inputs.android_version }}-${{ inputs.kernel_version }}/dist"
+                cp bazel-bin/common/kernel_aarch64/Image "out/${{ inputs.android_version }}-${{ inputs.kernel_version }}/dist/Image"
+                ls -l "out/${{ inputs.android_version }}-${{ inputs.kernel_version }}/dist/Image"
                 strings ./bazel-bin/common/kernel_aarch64/Image | grep 'Linux version'
               fi
 
