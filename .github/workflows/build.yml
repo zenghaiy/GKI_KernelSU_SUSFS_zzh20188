@@ -1699,6 +1699,15 @@ jobs:
           sed -i '/bad_version:/{:a;n;/return 0;/{s/return 0;/return 1;/;b};ba}' "$F"
           echo "== bad_version =="; grep -A 6 "bad_version:" "$F" | head -12
 
+      - name: 提供模块签名密钥（构建自用，替换缺失的 certs/signing_key.pem）
+        working-directory: ${{ env.KERNEL_ROOT }}
+        run: |
+          mkdir -p common/certs
+          if [ ! -s common/certs/signing_key.pem ]; then
+            openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out common/certs/signing_key.pem
+          fi
+          ls -l common/certs/signing_key.pem common/scripts/sign-file 2>&1 || true
+
       - name: 编译内核
         id: compile_kernel
         uses: nick-fields/retry@v4
@@ -1755,7 +1764,7 @@ jobs:
                 if [ "${{ inputs.kernel_version }}" = "6.12" ]; then
                   LTO_FLAG="--lto=none"
                 fi
-                tools/bazel build --disk_cache=/home/runner/.cache/bazel --config=fast $LTO_FLAG $FRAG_FLAG //common:kernel_aarch64_dist || exit 1
+                tools/bazel build --disk_cache=/tmp/bazel-cache-fresh --config=fast $LTO_FLAG $FRAG_FLAG //common:kernel_aarch64_dist || exit 1
                 strings ./bazel-bin/common/kernel_aarch64/Image | grep 'Linux version'
               fi
 
