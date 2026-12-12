@@ -1699,14 +1699,19 @@ jobs:
           sed -i '/bad_version:/{:a;n;/return 0;/{s/return 0;/return 1;/;b};ba}' "$F"
           echo "== bad_version =="; grep -A 6 "bad_version:" "$F" | head -12
 
-      - name: 提供模块签名密钥（构建自用，替换缺失的 certs/signing_key.pem）
+      - name: 提供 sign-file / signing_key 桩（Kleaf 源码清单需 git add 才可见）
         working-directory: ${{ env.KERNEL_ROOT }}
         run: |
           mkdir -p common/certs
           if [ ! -s common/certs/signing_key.pem ]; then
             openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out common/certs/signing_key.pem
           fi
-          ls -l common/certs/signing_key.pem common/scripts/sign-file 2>&1 || true
+          if [ ! -f common/scripts/sign-file ]; then
+            printf '#!/bin/sh\n# stub: 不做真签名，直接把模块原样写出\nargs=$#\nif [ "$args" -ge 5 ]; then cp "$4" "$5"; else cat "$4" > "$4.tmp" && mv "$4.tmp" "$4"; fi\nexit 0\n' > common/scripts/sign-file
+            chmod +x common/scripts/sign-file
+          fi
+          git add -f common/scripts/sign-file common/certs/signing_key.pem
+          git status --short | head -5; ls -l common/scripts/sign-file common/certs/signing_key.pem
 
       - name: 编译内核
         id: compile_kernel
